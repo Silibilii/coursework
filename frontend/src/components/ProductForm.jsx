@@ -64,6 +64,7 @@ export default function ProductForm({ csrfToken }) {
     setForm((current) => ({ ...current, characteristics: current.characteristics.filter((item) => item.key !== key) }));
   }
 
+  // Преобразует значения формы в JSON и отправляет товар на сохранение.
   async function submit(event) {
     event.preventDefault();
     if (saving) return;

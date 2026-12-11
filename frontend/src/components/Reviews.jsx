@@ -14,6 +14,7 @@ export default function Reviews({ productId, csrfToken }) {
   const isStore = productId === undefined;
   const Heading = isStore ? "h1" : "h2";
 
+  // Загружает отзывы магазина или выбранного товара.
   useEffect(() => {
     const controller = new AbortController();
     api.get(reviewsUrl, { params: { productId }, signal: controller.signal })
@@ -25,6 +26,7 @@ export default function Reviews({ productId, csrfToken }) {
     return () => controller.abort();
   }, [productId]);
 
+  // Отправляет отзыв и добавляет сохранённую запись в список.
   async function submit(event) {
     event.preventDefault();
     if (sending || loading) return;

@@ -10,6 +10,7 @@ export default function ProductDetail({ csrfToken }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Загружает карточку по идентификатору из адреса страницы.
   useEffect(() => {
     let active = true;
     setLoading(true);

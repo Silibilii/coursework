@@ -21,12 +21,14 @@ final class Products
     {
     }
 
+    // Загружает видимые товары вместе с названиями категорий.
     public function getList(): array
     {
         $rows = $this->connection->query(self::FIELDS . self::VISIBLE_PRODUCTS . ' ORDER BY p.id')->fetchAll();
         return array_map([$this, 'formatRow'], $rows);
     }
 
+    // Загружает карточку товара и её характеристики по идентификатору.
     public function getById(int $id): ?array
     {
         $query = $this->connection->prepare(self::FIELDS . ', (
@@ -49,6 +51,7 @@ final class Products
         return $this->connection->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
     }
 
+    // Сохраняет товар и характеристики в одной транзакции.
     public function save(?int $id, array $data, ?array $characteristics = null): ?int
     {
         $this->connection->beginTransaction();

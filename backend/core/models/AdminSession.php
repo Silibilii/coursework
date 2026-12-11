@@ -11,6 +11,7 @@ final class AdminSession
     {
     }
 
+    // После проверки пароля сохраняет хеш токена и выдаёт токен в cookie.
     public function login(string $username, string $password): ?array
     {
         $expected = getenv('ADMIN_PASSWORD');
@@ -55,6 +56,7 @@ final class AdminSession
         return $csrf === false ? null : $csrf;
     }
 
+    // Проверяет сессию и CSRF-токен перед изменением данных.
     public function requireWriteAccess(): void
     {
         $csrf = $this->checkToken();

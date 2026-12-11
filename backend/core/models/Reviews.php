@@ -7,6 +7,7 @@ final class Reviews
     {
     }
 
+    // Без идентификатора товара загружает отзывы о магазине.
     public function getList(?int $productId): ?array
     {
         if ($productId === null) {
@@ -28,6 +29,7 @@ final class Reviews
         return $rows[0]['id'] === null ? [] : $rows;
     }
 
+    // Сохраняет отзыв в выбранном разделе и возвращает запись для вывода.
     public function add(?int $productId, string $body): ?array
     {
         $values = $productId === null ? 'VALUES (NULL, :body)' : '

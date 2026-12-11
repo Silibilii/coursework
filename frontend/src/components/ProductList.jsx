@@ -14,6 +14,7 @@ export default function ProductList({ csrfToken, catalogView, setCatalogView }) 
   const [deletingId, setDeletingId] = useState(null);
   const [actionError, setActionError] = useState("");
 
+  // Загружает каталог при открытии страницы.
   useEffect(() => {
     api.get(productsUrl)
       .then((response) => setProducts(response.data))
@@ -28,6 +29,7 @@ export default function ProductList({ csrfToken, catalogView, setCatalogView }) 
   const maxPrice = priceTo === "" ? null : Number(priceTo);
   const invalidPriceRange = (minPrice ?? 0) < 0 || (maxPrice ?? 0) < 0
     || (minPrice !== null && maxPrice !== null && minPrice > maxPrice);
+  // Фильтрует загруженные товары по категории и границам цены.
   const filteredProducts = products.filter((product) => {
     if (invalidPriceRange || (activeCategory && String(product.categoryId) !== activeCategory)) return false;
 

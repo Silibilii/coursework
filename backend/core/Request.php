@@ -7,6 +7,7 @@ use JsonException;
 
 final class Request
 {
+    // Проверяет формат и размер запроса, затем декодирует JSON.
     public static function readJson(): array
     {
         $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
