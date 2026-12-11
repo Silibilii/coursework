@@ -19,6 +19,39 @@ function textField(array $input, string $name, string $label, int $maxBytes, boo
     return trim($value);
 }
 
+function productCharacteristics(array $input): ?array
+{
+    if (!array_key_exists('characteristics', $input)) {
+        return null;
+    }
+
+    $characteristics = $input['characteristics'];
+    if (!is_array($characteristics) || !array_is_list($characteristics) || count($characteristics) > 20) {
+        Response::respond(['message' => 'Укажите не более 20 характеристик.'], 400);
+    }
+
+    $result = [];
+    $names = [];
+    foreach ($characteristics as $item) {
+        if (!is_array($item)) {
+            Response::respond(['message' => 'Проверьте характеристики товара.'], 400);
+        }
+        $name = textField($item, 'name', 'Название характеристики', 320);
+        $value = textField($item, 'value', 'Значение характеристики', 480);
+        if (preg_match('/(*UCP)\A(?=.*\S).{1,80}\z/u', $name) !== 1
+            || preg_match('/(*UCP)\A(?=.*\S).{1,120}\z/u', $value) !== 1) {
+            Response::respond(['message' => 'В характеристике название должно содержать до 80 символов, значение — до 120.'], 400);
+        }
+        if (isset($names[$name])) {
+            Response::respond(['message' => 'Названия характеристик должны быть уникальными.'], 400);
+        }
+
+        $names[$name] = true;
+        $result[] = ['name' => $name, 'value' => $value];
+    }
+    return $result;
+}
+
 function productFields(Products $products, array $input): array
 {
     $categoryId = filter_var($input['categoryId'] ?? null, FILTER_VALIDATE_INT);
@@ -88,7 +121,8 @@ try {
         Response::respond(['deleted' => true]);
     }
     if ($method === 'POST' || $method === 'PUT') {
-        $savedId = $products->save($id, productFields($products, Request::readJson()));
+        $input = Request::readJson();
+        $savedId = $products->save($id, productFields($products, $input), productCharacteristics($input));
         if ($savedId === null) {
             Response::respond(['message' => 'Инструмент не найден.'], 404);
         }

@@ -4,10 +4,10 @@ import { api, getErrorMessage, productsUrl } from "../api.js";
 import ProductOffer from "./ProductOffer.jsx";
 
 const PAGE_SIZE = 9;
-export const INITIAL_CATALOG_VIEW = { categoryId: "", priceFrom: "", priceTo: "", visibleCount: PAGE_SIZE };
+export const INITIAL_CATALOG_VIEW = { categoryId: "", priceFrom: "", priceTo: "", visibleCount: PAGE_SIZE, filtersOpen: true };
 
 export default function ProductList({ csrfToken, catalogView, setCatalogView }) {
-  const { categoryId, priceFrom, priceTo, visibleCount } = catalogView;
+  const { categoryId, priceFrom, priceTo, visibleCount, filtersOpen } = catalogView;
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,6 +45,10 @@ export default function ProductList({ csrfToken, catalogView, setCatalogView }) 
     setCatalogView(INITIAL_CATALOG_VIEW);
   }
 
+  function toggleFilters() {
+    setCatalogView((current) => ({ ...current, filtersOpen: !current.filtersOpen }));
+  }
+
   function showMore() {
     setCatalogView((current) => ({ ...current, visibleCount: current.visibleCount + PAGE_SIZE }));
   }
@@ -80,8 +84,12 @@ export default function ProductList({ csrfToken, catalogView, setCatalogView }) 
         {actionError && <p className="form-error" role="alert">{actionError}</p>}
         {!loading && categories.length > 0 && (
           <section className="catalog-filters" aria-labelledby="filters-title">
-            <h2 id="filters-title">Фильтры</h2>
-            <div className="filter-fields">
+            <h2 id="filters-title">
+              <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filter-fields" onClick={toggleFilters}>
+                Фильтры
+              </button>
+            </h2>
+            <div id="filter-fields" className="filter-fields" hidden={!filtersOpen}>
               <label className="type-filter">
                 Тип инструмента
                 <select name="categoryId" value={activeCategory} onChange={changeFilter}>

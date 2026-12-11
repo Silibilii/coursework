@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import ProductList, { INITIAL_CATALOG_VIEW } from "./components/ProductList.jsx";
 import ProductDetail from "./components/ProductDetail.jsx";
 import AdminLogin from "./components/AdminLogin.jsx";
 import ProductForm from "./components/ProductForm.jsx";
+import Reviews from "./components/Reviews.jsx";
 import { api, getErrorMessage, sessionUrl } from "./api.js";
 
 export default function App() {
@@ -52,6 +53,10 @@ export default function App() {
           <Link className="brand" to="/">
             <span className="brand-mark" aria-hidden="true">М</span>Мастерская
           </Link>
+          <nav className="site-nav" aria-label="Разделы сайта">
+            <NavLink to="/" end>Главная</NavLink>
+            <NavLink to="/reviews">Отзывы о магазине</NavLink>
+          </nav>
           <div className="header-actions">
             {isAdmin ? (
               <>
@@ -59,10 +64,7 @@ export default function App() {
                 <button className="action-button" type="button" onClick={logout} disabled={loggingOut}>Выйти</button>
               </>
             ) : (
-              <>
-                <span className="header-label">Строительные инструменты</span>
-                <Link className="action-button" to="/admin/login">Войти</Link>
-              </>
+              <Link className="action-button" to="/admin/login">Войти</Link>
             )}
           </div>
         </div>
@@ -71,7 +73,8 @@ export default function App() {
         {logoutError && <p className="form-error" role="alert">{logoutError}</p>}
         <Routes>
           <Route path="/" element={<ProductList csrfToken={session?.csrfToken} catalogView={catalogView} setCatalogView={setCatalogView} />} />
-          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/reviews" element={<Reviews csrfToken={session?.csrfToken} />} />
+          <Route path="/products/:id" element={<ProductDetail csrfToken={session?.csrfToken} />} />
           <Route path="/admin/login" element={isAdmin ? <Navigate to="/" replace /> : <AdminLogin onLogin={setSession} />} />
           <Route path="/admin/products/new" element={editor} />
           <Route path="/admin/products/:id" element={editor} />

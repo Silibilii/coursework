@@ -3,6 +3,7 @@
 !.env.example
 frontend/node_modules/
 frontend/dist/
+/docs/
 *.dump
 *.md
 !/README.md
