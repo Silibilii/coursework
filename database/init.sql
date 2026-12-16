@@ -220,4 +220,82 @@ WHERE c.product_id = p.id AND c.name = corrections.old_name AND c.value = correc
         WHERE existing.product_id = c.product_id AND existing.name = corrections.new_name AND existing.id <> c.id
     );
 
+DO $$
+DECLARE
+    fresh_news boolean := to_regclass('news') IS NULL;
+BEGIN
+    IF fresh_news THEN
+        CREATE TABLE news (
+            id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+            body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
+            published_on date NOT NULL DEFAULT CURRENT_DATE
+        );
+    END IF;
+
+    WITH starter(legacy_id, legacy_title, legacy_body, previous_title, previous_body, title, body, days_before_latest) AS (
+        VALUES
+            (1, 'Открылась онлайн-витрина «Мастерская»',
+             'На сайте можно посмотреть ассортимент строительных инструментов, узнать цены и проверить наличие товаров.',
+             'Мы открылись!',
+             '«Мастерская» открылась! Ждём вас по адресу: Муром, Ремесленный проезд, 12. Если едете за конкретным инструментом, загляните в каталог перед выездом — там можно проверить цену и наличие.',
+             'Мы открылись!',
+             'Ждём вас в «Мастерской»! Наш адрес - Муром, Ремесленный проезд, 12. Если едете за конкретным инструментом, загляните в каталог и проверьте, есть ли он в наличии.', 2),
+            (2, 'В каталоге появилась оснастка',
+             'В разделе «Оснастка и расходники» доступны набор спиральных свёрл и сверло Форстнера для работы по дереву.',
+             'Пополнение в оснастке',
+             'Добавили в каталог набор спиральных свёрл и сверло Форстнера на 35 мм. Если собираете шкаф и нужно сделать углубления под мебельные петли, присмотритесь к сверлу Форстнера.',
+             'Новые свёрла в каталоге',
+             'В разделе «Оснастка и расходники» появились набор спиральных свёрл и сверло Форстнера диаметром 35 мм. Спиральные свёрла подходят для работы с металлом, а сверло Форстнера - для глухих отверстий в дереве.', 1),
+            (NULL, NULL, NULL,
+             'Рулетки и уровни уже в каталоге',
+             'Начали наполнять раздел измерительных инструментов. Положили туда рулетку для замеров, пузырьковый уровень для полок и лазерный уровень, если нужно разметить сразу всю стену.',
+             'Пополнение в разделе «Измерительный инструмент»!',
+             'Добавили в каталог рулетку, пузырьковый и лазерный уровни. Они пригодятся для замеров, разметки и выравнивания при ремонте.', 0)
+    ),
+    matching_news AS (
+        SELECT news.id, news.published_on, news.title AS old_title, news.body AS old_body,
+            starter.title, starter.body, starter.days_before_latest,
+            COALESCE(news.title = starter.legacy_title, false) AS first_edition,
+            news.title = starter.title AND news.body = starter.body AS current_text
+        FROM news
+        JOIN starter ON (news.id = starter.legacy_id
+            AND news.title = starter.legacy_title AND news.body = starter.legacy_body
+        ) OR (news.id BETWEEN 1 AND 3
+            AND ((news.title = starter.previous_title AND news.body = starter.previous_body)
+                OR (news.title = starter.title AND news.body = starter.body))
+        )
+    ),
+    reversed_dates AS (
+        SELECT max(earlier.published_on + 2 - earlier.days_before_latest) AS latest_date
+        FROM matching_news AS earlier
+        JOIN matching_news AS later ON earlier.days_before_latest > later.days_before_latest
+            AND earlier.published_on - later.published_on = earlier.days_before_latest - later.days_before_latest
+        WHERE earlier.current_text AND later.current_text
+    ),
+    dates AS (
+        SELECT COALESCE((SELECT latest_date FROM reversed_dates),
+            max(published_on) FILTER (WHERE NOT current_text), CURRENT_DATE) AS latest_date
+        FROM matching_news
+    ),
+    updated AS (
+        UPDATE news
+        SET title = matching_news.title, body = matching_news.body,
+            published_on = dates.latest_date - matching_news.days_before_latest
+        FROM matching_news CROSS JOIN dates CROSS JOIN reversed_dates
+        WHERE news.id = matching_news.id AND news.title = matching_news.old_title AND news.body = matching_news.old_body
+            AND (NOT matching_news.current_text
+                OR news.published_on = reversed_dates.latest_date - 2 + matching_news.days_before_latest)
+        RETURNING matching_news.first_edition
+    )
+    INSERT INTO news (title, body, published_on)
+    SELECT starter.title, starter.body, dates.latest_date - starter.days_before_latest
+    FROM starter CROSS JOIN dates
+    WHERE fresh_news OR (
+        starter.legacy_id IS NULL AND EXISTS (SELECT 1 FROM updated WHERE first_edition)
+        AND NOT EXISTS (SELECT 1 FROM news WHERE news.title = starter.title)
+    )
+    ORDER BY starter.days_before_latest DESC;
+END $$;
+
 COMMIT;

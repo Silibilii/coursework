@@ -5,6 +5,7 @@ import ProductDetail from "./components/ProductDetail.jsx";
 import AdminLogin from "./components/AdminLogin.jsx";
 import ProductForm from "./components/ProductForm.jsx";
 import Reviews from "./components/Reviews.jsx";
+import News from "./components/News.jsx";
 import { api, getErrorMessage, sessionUrl } from "./api.js";
 
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
           <nav className="site-nav" aria-label="Разделы сайта">
             <NavLink to="/" end>Главная</NavLink>
             <NavLink to="/reviews">Отзывы о магазине</NavLink>
+            <NavLink to="/news">Новости магазина</NavLink>
           </nav>
           <div className="header-actions">
             {isAdmin ? (
@@ -74,6 +76,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<ProductList csrfToken={session?.csrfToken} catalogView={catalogView} setCatalogView={setCatalogView} />} />
           <Route path="/reviews" element={<Reviews csrfToken={session?.csrfToken} />} />
+          <Route path="/news" element={<News csrfToken={session?.csrfToken} />} />
           <Route path="/products/:id" element={<ProductDetail csrfToken={session?.csrfToken} />} />
           <Route path="/admin/login" element={isAdmin ? <Navigate to="/" replace /> : <AdminLogin onLogin={setSession} />} />
           <Route path="/admin/products/new" element={editor} />

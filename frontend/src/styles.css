@@ -128,3 +128,13 @@ button:disabled { opacity: .6; cursor: wait; }
 .review-list { display: grid; gap: 12px; list-style: none; margin: 16px 0 0; padding: 0; }
 .review-list li { display: grid; justify-items: start; gap: 12px; padding: 14px 16px; border: 1px solid #e2e2dc; background: #fff; }
 .review-list p { min-width: 0; margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.news-feed { max-width: 760px; }
+.news-feed .section-heading { flex-wrap: wrap; }
+.news-feed .admin-form h2 { margin: 0; font-size: 21px; }
+.news-list { display: grid; gap: 16px; list-style: none; margin: 16px 0 0; padding: 0; }
+.news-entry { padding: clamp(16px, 3vw, 26px); border: 1px solid #e2e2dc; background: #fff; overflow-wrap: anywhere; }
+.news-entry time { color: #626b67; font-size: 14px; }
+.news-entry h2 { margin: 6px 0 10px; font-size: 22px; }
+.news-entry p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
+.news-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
