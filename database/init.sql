@@ -188,114 +188,29 @@ BEGIN
     END IF;
 END $$;
 
-UPDATE products AS p
-SET image_alt = corrections.new_alt
-FROM (VALUES
-    ('/images/tools/laser-level-catalog.jpg', 'Зелёный лазерный уровень Procraft на регулируемом основании', 'Зелёный лазерный уровень Procraft на опорной площадке'),
-    ('/images/tools/bubble-level.jpg', 'Жёлтый пузырьковый уровень Stanley с тремя ампулами', 'Жёлтый пузырьковый уровень Stanley с двумя ампулами')
-) AS corrections(image_path, old_alt, new_alt)
-WHERE p.image_path = corrections.image_path AND p.image_alt = corrections.old_alt;
-
-UPDATE product_characteristics AS c
-SET name = corrections.new_name, value = corrections.new_value
-FROM (VALUES
-    ('Дрель-шуруповёрт', '/images/tools/drill-catalog.jpg', 'Назначение', 'Сверление и работа с крепежом', 'Ёмкость аккумулятора', '2,0 А·ч'),
-    ('Молоток-гвоздодёр', '/images/tools/hammer-catalog.jpg', 'Тип головки', 'С гвоздодёром', 'Гвоздодёр', 'Изогнутый'),
-    ('Ножовка по дереву', '/images/tools/saw-catalog.jpg', 'Тип привода', 'Ручной', 'Длина полотна', '550 мм'),
-    ('Бетономешалка', '/images/tools/mixer-catalog.jpg', 'Конструкция', 'Вращающийся барабан', 'Барабан', 'Наклоняемый'),
-    ('Набор отвёрток', '/images/tools/screwdrivers-catalog.jpg', 'Назначение', 'Работа с крепежом', 'Наконечники', 'Шлицевые и крестовые'),
-    ('Электронный лазерный уровень', '/images/tools/laser-level-catalog.jpg', 'Основание', 'Регулируемое', 'Установка', 'На опорную площадку'),
-    ('Измерительная рулетка', '/images/tools/tape-measure.jpg', 'Лента', 'Гибкая, с зацепом', 'Длина ленты', '5 м'),
-    ('Измерительная рулетка', '/images/tools/tape-measure.jpg', 'Измерение', 'От края детали', 'Ширина ленты', '25 мм'),
-    ('Сетевая дрель Bosch 550 Вт', '/images/tools/drill-corded.jpg', 'Мощность', '550 Вт', 'Потребляемая мощность', '550 Вт'),
-    ('Аккумуляторная дрель Black+Decker', '/images/tools/drill-black-decker.jpg', 'Питание', 'Аккумулятор', 'Напряжение аккумулятора', '18 В'),
-    ('Аккумуляторная дрель Black+Decker', '/images/tools/drill-black-decker.jpg', 'Оснастка', 'Свёрла и биты', 'Ёмкость аккумулятора', '1,5 А·ч'),
-    ('Пузырьковый уровень', '/images/tools/bubble-level.jpg', 'Количество ампул', '3 шт.', 'Количество ампул', '2 шт.'),
-    ('Пузырьковый уровень', '/images/tools/bubble-level.jpg', 'Тип измерения', 'Пузырьковый', 'Проверка', 'Горизонталь и вертикаль')
-) AS corrections(title, image_path, old_name, old_value, new_name, new_value)
-JOIN products AS p ON p.title = corrections.title AND p.image_path = corrections.image_path
-WHERE c.product_id = p.id AND c.name = corrections.old_name AND c.value = corrections.old_value
-    AND NOT EXISTS (
-        SELECT 1 FROM product_characteristics AS existing
-        WHERE existing.product_id = c.product_id AND existing.name = corrections.new_name AND existing.id <> c.id
-    );
-
 DO $$
-DECLARE
-    fresh_news boolean := to_regclass('news') IS NULL;
 BEGIN
-    IF fresh_news THEN
-        CREATE TABLE news (
-            id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
-            body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
-            published_on date NOT NULL DEFAULT CURRENT_DATE
-        );
+    IF to_regclass('news') IS NOT NULL THEN
+        RETURN;
     END IF;
 
-    WITH starter(legacy_id, legacy_title, legacy_body, previous_title, previous_body, title, body, days_before_latest) AS (
-        VALUES
-            (1, 'Открылась онлайн-витрина «Мастерская»',
-             'На сайте можно посмотреть ассортимент строительных инструментов, узнать цены и проверить наличие товаров.',
-             'Мы открылись!',
-             '«Мастерская» открылась! Ждём вас по адресу: Муром, Ремесленный проезд, 12. Если едете за конкретным инструментом, загляните в каталог перед выездом — там можно проверить цену и наличие.',
-             'Мы открылись!',
-             'Ждём вас в «Мастерской»! Наш адрес - Муром, Ремесленный проезд, 12. Если едете за конкретным инструментом, загляните в каталог и проверьте, есть ли он в наличии.', 2),
-            (2, 'В каталоге появилась оснастка',
-             'В разделе «Оснастка и расходники» доступны набор спиральных свёрл и сверло Форстнера для работы по дереву.',
-             'Пополнение в оснастке',
-             'Добавили в каталог набор спиральных свёрл и сверло Форстнера на 35 мм. Если собираете шкаф и нужно сделать углубления под мебельные петли, присмотритесь к сверлу Форстнера.',
-             'Новые свёрла в каталоге',
-             'В разделе «Оснастка и расходники» появились набор спиральных свёрл и сверло Форстнера диаметром 35 мм. Спиральные свёрла подходят для работы с металлом, а сверло Форстнера - для глухих отверстий в дереве.', 1),
-            (NULL, NULL, NULL,
-             'Рулетки и уровни уже в каталоге',
-             'Начали наполнять раздел измерительных инструментов. Положили туда рулетку для замеров, пузырьковый уровень для полок и лазерный уровень, если нужно разметить сразу всю стену.',
-             'Пополнение в разделе «Измерительный инструмент»!',
-             'Добавили в каталог рулетку, пузырьковый и лазерный уровни. Они пригодятся для замеров, разметки и выравнивания при ремонте.', 0)
-    ),
-    matching_news AS (
-        SELECT news.id, news.published_on, news.title AS old_title, news.body AS old_body,
-            starter.title, starter.body, starter.days_before_latest,
-            COALESCE(news.title = starter.legacy_title, false) AS first_edition,
-            news.title = starter.title AND news.body = starter.body AS current_text
-        FROM news
-        JOIN starter ON (news.id = starter.legacy_id
-            AND news.title = starter.legacy_title AND news.body = starter.legacy_body
-        ) OR (news.id BETWEEN 1 AND 3
-            AND ((news.title = starter.previous_title AND news.body = starter.previous_body)
-                OR (news.title = starter.title AND news.body = starter.body))
-        )
-    ),
-    reversed_dates AS (
-        SELECT max(earlier.published_on + 2 - earlier.days_before_latest) AS latest_date
-        FROM matching_news AS earlier
-        JOIN matching_news AS later ON earlier.days_before_latest > later.days_before_latest
-            AND earlier.published_on - later.published_on = earlier.days_before_latest - later.days_before_latest
-        WHERE earlier.current_text AND later.current_text
-    ),
-    dates AS (
-        SELECT COALESCE((SELECT latest_date FROM reversed_dates),
-            max(published_on) FILTER (WHERE NOT current_text), CURRENT_DATE) AS latest_date
-        FROM matching_news
-    ),
-    updated AS (
-        UPDATE news
-        SET title = matching_news.title, body = matching_news.body,
-            published_on = dates.latest_date - matching_news.days_before_latest
-        FROM matching_news CROSS JOIN dates CROSS JOIN reversed_dates
-        WHERE news.id = matching_news.id AND news.title = matching_news.old_title AND news.body = matching_news.old_body
-            AND (NOT matching_news.current_text
-                OR news.published_on = reversed_dates.latest_date - 2 + matching_news.days_before_latest)
-        RETURNING matching_news.first_edition
-    )
-    INSERT INTO news (title, body, published_on)
-    SELECT starter.title, starter.body, dates.latest_date - starter.days_before_latest
-    FROM starter CROSS JOIN dates
-    WHERE fresh_news OR (
-        starter.legacy_id IS NULL AND EXISTS (SELECT 1 FROM updated WHERE first_edition)
-        AND NOT EXISTS (SELECT 1 FROM news WHERE news.title = starter.title)
-    )
-    ORDER BY starter.days_before_latest DESC;
+    CREATE TABLE news (
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+        body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 4000),
+        published_on date NOT NULL DEFAULT CURRENT_DATE
+    );
+
+    INSERT INTO news (title, body, published_on) VALUES
+        ('Мы открылись!',
+         'Ждём вас в «Мастерской»! Наш адрес - Муром, Ремесленный проезд, 12. Если едете за конкретным инструментом, загляните в каталог и проверьте, есть ли он в наличии.',
+         CURRENT_DATE - 2),
+        ('Новые свёрла в каталоге',
+         'В разделе «Оснастка и расходники» появились набор спиральных свёрл и сверло Форстнера диаметром 35 мм. Спиральные свёрла подходят для работы с металлом, а сверло Форстнера - для глухих отверстий в дереве.',
+         CURRENT_DATE - 1),
+        ('Пополнение в разделе «Измерительный инструмент»!',
+         'Добавили в каталог рулетку, пузырьковый и лазерный уровни. Они пригодятся для замеров, разметки и выравнивания при ремонте.',
+         CURRENT_DATE);
 END $$;
 
 COMMIT;
